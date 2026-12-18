@@ -1,0 +1,509 @@
+{
+  "name": "01 - refine task",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f1a46fe1-ba27-4e11-87aa-79278c8cfb92",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/mcmadsv/FinalProjectAiSoftwareFactory/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "labels",
+              "value": "ideas"
+            },
+            {
+              "name": "state",
+              "value": "open"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        352,
+        -80
+      ],
+      "id": "7dd6345f-510f-4988-b7fb-afea5898d25e",
+      "name": "Get Ideas",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/mcmadsv/FinalProjectAiSoftwareFactory/issues/{{ $json.number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"labels\": [\"Refining\"]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        592,
+        -80
+      ],
+      "id": "e53139f9-cadc-4265-8c1f-ffc924bd6d47",
+      "name": "Set refining",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:11434/api/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  model: \"llama3.2\",\n  stream: false,\n  prompt: \"Rewrite the following software task into a clear specification.\\n\\n\" +\n    \"Title: \" + $json.title + \"\\n\" +\n    \"Description: \" + $json.body + \"\\n\\n\" +\n    \"Use this exact structure:\\n\" +\n    \"## Objective\\n\" +\n    \"## Purpose\\n\" +\n    \"## Requirements\\n\" +\n    \"## Constraints\\n\" +\n    \"## Acceptance Criteria\\n\" +\n    \"## Clarifying Questions\\n\\n\" +\n    \"Keep the specification simple and concise. \" +\n    \"Do not add unnecessary features. \" +\n    \"Ask questions instead of making assumptions. \" +\n    \"Acceptance criteria must be testable. \" +\n    \"Do not write implementation code.\"\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        800,
+        -80
+      ],
+      "id": "f30dd4df-6022-409e-9ce5-6e688cf8970c",
+      "name": "Refine with Ollama"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Set refining').item.json.comments_url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  body: \"[AI Specification]\\n\\n\" + $json.response\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1008,
+        -80
+      ],
+      "id": "55655760-4b8b-4f2d-87ca-4d18740d2192",
+      "name": "Post Specification",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Set refining').item.json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"labels\": [\"Ready for approval\"]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1216,
+        -80
+      ],
+      "id": "4f723205-2c54-4ba1-8d18-3169a1065561",
+      "name": "Set Ready For Approval",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/mcmadsv/FinalProjectAiSoftwareFactory/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "labels",
+              "value": "Ready for approval"
+            },
+            {
+              "name": "state",
+              "value": "open"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        352,
+        128
+      ],
+      "id": "485b0a16-5897-4e2c-8d9f-7d77aee2b5fa",
+      "name": "Get awaiting approval",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.comments_url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        576,
+        128
+      ],
+      "id": "615479d2-0d69-40be-80bf-3ae92734cd51",
+      "name": "Get Comments",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f6576277-1d36-42c5-be43-f7a107f94566",
+              "leftValue": "={{ $json.body.trim() }}",
+              "rightValue": "Feedback:",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        784,
+        128
+      ],
+      "id": "d3316dc9-6c5e-4cbd-b716-acb89f2b09c7",
+      "name": "Filter Human Feedback"
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        992,
+        128
+      ],
+      "id": "9749f6c7-687d-4b06-b54f-daeb8247913d",
+      "name": "Remove Processed Feedback"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $json.issue_url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"labels\": [\"Refining\"]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1200,
+        128
+      ],
+      "id": "ebe61842-39a4-484d-9ec9-b5bf4887d907",
+      "name": "Set Feedback Refining",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:11434/api/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  model: \"llama3.2\",\n  stream: false,\n  prompt: \"Revise the following software task specification based on human feedback.\\n\\n\" +\n    \"Title: \" + $json.title + \"\\n\" +\n    \"Description: \" + $json.body + \"\\n\" +\n    \"Human feedback: \" + $('Remove Processed Feedback').item.json.body + \"\\n\\n\" +\n    \"Use this exact structure:\\n\" +\n    \"## Objective\\n\" +\n    \"## Purpose\\n\" +\n    \"## Requirements\\n\" +\n    \"## Constraints\\n\" +\n    \"## Acceptance Criteria\\n\" +\n    \"## Clarifying Questions\\n\\n\" +\n    \"Respect the human feedback. \" +\n    \"Keep the specification simple and concise. \" +\n    \"Do not add unnecessary features. \" +\n    \"Acceptance criteria must be testable. \" +\n    \"Do not write implementation code.\"\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1392,
+        128
+      ],
+      "id": "b609fa4c-4649-4189-a57b-3980fcb81f2a",
+      "name": "Revise with Ollama"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Set Feedback Refining').item.json.comments_url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  body: \"[AI Specification]\\n\\n\" + $json.response\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1568,
+        128
+      ],
+      "id": "2ea3dc8f-5175-4e11-909a-06b96a862b62",
+      "name": "Post Revised Specification",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Set Feedback Refining').item.json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"labels\": [\"Ready for approval\"]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1760,
+        128
+      ],
+      "id": "c1162bd7-57cf-4526-bbac-e811e279d934",
+      "name": "Set Feedback Ready for Approval",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Ideas",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get awaiting approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Ideas": {
+      "main": [
+        [
+          {
+            "node": "Set refining",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set refining": {
+      "main": [
+        [
+          {
+            "node": "Refine with Ollama",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refine with Ollama": {
+      "main": [
+        [
+          {
+            "node": "Post Specification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Specification": {
+      "main": [
+        [
+          {
+            "node": "Set Ready For Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get awaiting approval": {
+      "main": [
+        [
+          {
+            "node": "Get Comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Comments": {
+      "main": [
+        [
+          {
+            "node": "Filter Human Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Human Feedback": {
+      "main": [
+        [
+          {
+            "node": "Remove Processed Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Processed Feedback": {
+      "main": [
+        [
+          {
+            "node": "Set Feedback Refining",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Feedback Refining": {
+      "main": [
+        [
+          {
+            "node": "Revise with Ollama",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revise with Ollama": {
+      "main": [
+        [
+          {
+            "node": "Post Revised Specification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Revised Specification": {
+      "main": [
+        [
+          {
+            "node": "Set Feedback Ready for Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "cacc34c2-93f3-47eb-9b95-eeafe1bf3c5f",
+  "meta": {
+    "instanceId": "23909b49d5b7cdae956ff1ff72d65d60b6a715e5131d390b22982242b4c9259e"
+  },
+  "id": "OewwMYOE3rFH0VXVZk7el",
+  "tags": []
+}
