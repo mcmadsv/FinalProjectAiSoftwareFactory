@@ -58,30 +58,78 @@
     const tasks = document.querySelector('#todo ul');
     const completedTasks = document.querySelector('#done ul');
 
-    form.addEventListener('submit', event => {
-      event.preventDefault();
+    const storageKey = 'task-manager.tasks';
+
+    function loadTasks() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey));
+        if (Array.isArray(saved)) {
+          return saved.filter(item => typeof item?.title === 'string' &&
+            typeof item.description === 'string' && typeof item.completed === 'boolean');
+        }
+      } catch (error) {
+        console.warn('Could not load tasks', error);
+      }
+      return [];
+    }
+
+    const records = loadTasks();
+
+    function saveTasks() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(records));
+      } catch (error) {
+        console.warn('Could not save tasks', error);
+      }
+    }
+
+    function renderTask(record) {
       const task = document.createElement('li');
       task.className = 'task';
-      task.textContent = titleInput.value.trim();
-      const description = descriptionInput.value.trim();
-      if (description) {
+      task.textContent = record.title;
+      if (record.description) {
         const details = document.createElement('span');
-        details.textContent = description;
+        details.textContent = record.description;
         task.append(details);
       }
-      const completeButton = document.createElement('button');
-      completeButton.type = 'button';
-      completeButton.textContent = 'Complete';
-      completeButton.addEventListener('click', () => {
-        completeButton.remove();
-        completedTasks.prepend(task);
-      }, { once: true });
+      if (!record.completed) {
+        const completeButton = document.createElement('button');
+        completeButton.type = 'button';
+        completeButton.textContent = 'Complete';
+        completeButton.addEventListener('click', () => {
+          record.completed = true;
+          records.splice(records.indexOf(record), 1);
+          records.push(record);
+          completeButton.remove();
+          completedTasks.prepend(task);
+          saveTasks();
+        }, { once: true });
+        task.append(completeButton);
+      }
       const deleteButton = document.createElement('button');
       deleteButton.type = 'button';
       deleteButton.textContent = 'Delete';
-      deleteButton.addEventListener('click', () => task.remove());
-      task.append(completeButton, deleteButton);
-      tasks.prepend(task);
+      deleteButton.addEventListener('click', () => {
+        records.splice(records.indexOf(record), 1);
+        task.remove();
+        saveTasks();
+      });
+      task.append(deleteButton);
+      (record.completed ? completedTasks : tasks).prepend(task);
+    }
+
+    records.forEach(renderTask);
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const record = {
+        title: titleInput.value.trim(),
+        description: descriptionInput.value.trim(),
+        completed: false
+      };
+      records.push(record);
+      renderTask(record);
+      saveTasks();
       form.reset();
       titleInput.focus();
     });
