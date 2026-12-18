@@ -56,6 +56,7 @@
     const titleInput = document.querySelector('#title');
     const descriptionInput = document.querySelector('#description');
     const tasks = document.querySelector('#todo ul');
+    const completedTasks = document.querySelector('#done ul');
 
     form.addEventListener('submit', event => {
       event.preventDefault();
@@ -68,6 +69,14 @@
         details.textContent = description;
         task.append(details);
       }
+      const completeButton = document.createElement('button');
+      completeButton.type = 'button';
+      completeButton.textContent = 'Complete';
+      completeButton.addEventListener('click', () => {
+        completeButton.remove();
+        completedTasks.prepend(task);
+      }, { once: true });
+      task.append(completeButton);
       tasks.prepend(task);
       form.reset();
       titleInput.focus();
