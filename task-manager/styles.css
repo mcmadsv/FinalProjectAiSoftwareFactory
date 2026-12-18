@@ -30,6 +30,10 @@ button {
   overflow-wrap: anywhere;
 }
 
+.task button {
+  margin-left: 0.5rem;
+}
+
 .task span {
   display: block;
   white-space: pre-wrap;

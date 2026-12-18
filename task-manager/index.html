@@ -76,7 +76,11 @@
         completeButton.remove();
         completedTasks.prepend(task);
       }, { once: true });
-      task.append(completeButton);
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.textContent = 'Delete';
+      deleteButton.addEventListener('click', () => task.remove());
+      task.append(completeButton, deleteButton);
       tasks.prepend(task);
       form.reset();
       titleInput.focus();
