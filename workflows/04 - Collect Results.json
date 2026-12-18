@@ -1,0 +1,272 @@
+{
+  "name": "04 - Collect Results",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "eaa04649-84af-4e25-baf7-6f8b0538bbed",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "http://host.docker.internal:5055/results",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "7189438b-1642-449e-b5f3-4b661f795e33",
+      "name": "Get Runner Results",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "aiorvnTBNOimTQFj",
+          "name": "Factory Runner"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "137c26a7-bcc7-4e90-aeba-481e3f00524d",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "done",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "9a6699b8-eb99-4672-bbbf-09831cce1d22",
+      "name": "Is Done"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/mcmadsv/FinalProjectAiSoftwareFactory/pulls",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  title: \"Implement issue #\" + $json.issueNumber,\n  head: $json.branch,\n  base: \"main\",\n  body: $json.summary + \"\\n\\nCloses #\" + $json.issueNumber\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        688,
+        -128
+      ],
+      "id": "98b40a51-a48f-4fcf-af48-d82d87aba090",
+      "name": "Create Pull Request",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/mcmadsv/FinalProjectAiSoftwareFactory/issues/{{ $json.issueNumber }}/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  body: ($json.status === \"question\" ? \"[Factory Question]\" : \"[Factory Stuck]\") + \"\\n\\n\" + $json.summary\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        704,
+        192
+      ],
+      "id": "9849109b-e8a2-44eb-a3f3-e8d19a68d370",
+      "name": "Post Runner Message",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/mcmadsv/FinalProjectAiSoftwareFactory/issues/{{ $('Get Runner Results').item.json.issueNumber }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  labels: [{\n    done: \"Your QA\",\n    question: \"Waiting for you\",\n    stuck: \"Stuck\"\n  }[$('Get Runner Results').item.json.status]]\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        992,
+        16
+      ],
+      "id": "af19d35e-64c9-4bb1-a7ce-d56a15eb3618",
+      "name": "Update Result Status",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:5055/ack",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  issueNumber: $('Get Runner Results').item.json.issueNumber\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1200,
+        16
+      ],
+      "id": "2358ed9b-ebc7-4d55-9826-7702360337ce",
+      "name": "Acknowledge Result",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "aiorvnTBNOimTQFj",
+          "name": "Factory Runner"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Runner Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Runner Results": {
+      "main": [
+        [
+          {
+            "node": "Is Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Done": {
+      "main": [
+        [
+          {
+            "node": "Create Pull Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Post Runner Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Pull Request": {
+      "main": [
+        [
+          {
+            "node": "Update Result Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Runner Message": {
+      "main": [
+        [
+          {
+            "node": "Update Result Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Result Status": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "8e77f2b7-941b-4eda-9aba-c3948afcfcb2",
+  "meta": {
+    "instanceId": "23909b49d5b7cdae956ff1ff72d65d60b6a715e5131d390b22982242b4c9259e"
+  },
+  "id": "tHp4GXS97hgDl7TR3zERD",
+  "tags": []
+}

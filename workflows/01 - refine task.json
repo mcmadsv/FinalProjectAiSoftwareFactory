@@ -197,7 +197,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        576,
+        592,
         128
       ],
       "id": "615479d2-0d69-40be-80bf-3ae92734cd51",
@@ -352,6 +352,106 @@
           "name": "GitHub account"
         }
       }
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/mcmadsv/FinalProjectAiSoftwareFactory/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "labels",
+              "value": "Waiting for you"
+            },
+            {
+              "name": "state",
+              "value": "open"
+            },
+            {
+              "name": "creator",
+              "value": "mcmadsv"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        368,
+        -256
+      ],
+      "id": "319d103e-4694-4ad7-99c1-c9ed23f83ff2",
+      "name": "Get Waiting Tasks",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"labels\": [\"Approved\"]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1008,
+        -256
+      ],
+      "id": "b8ecc191-a7de-4435-8944-397fe1eb8ddf",
+      "name": "Resume Task",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.comments_url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        592,
+        -256
+      ],
+      "id": "036c2e39-db6f-4412-a6ee-90948392bdc1",
+      "name": "Get Waiting Comments",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const groups = {};\n\nfor (const item of $input.all()) {\n  const comment = item.json;\n  if (comment.user.login !== \"mcmadsv\") continue;\n  (groups[comment.issue_url] ??= []).push(comment);\n}\n\nreturn Object.entries(groups)\n  .filter(([url, comments]) => {\n    const questions = comments.filter(c =>\n      c.body.startsWith(\"[Factory Question]\")\n    );\n    if (!questions.length) return false;\n    const latest = Math.max(...questions.map(c => c.id));\n    return comments.some(c =>\n      c.id > latest && /^Answers?:/i.test(c.body.trim())\n    );\n  })\n  .map(([url]) => ({ json: { url } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        -256
+      ],
+      "id": "5ca3e5a1-2d24-4ade-bd85-b722e2d924a8",
+      "name": "Find New Answers"
     }
   ],
   "pinData": {},
@@ -366,6 +466,11 @@
           },
           {
             "node": "Get awaiting approval",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Waiting Tasks",
             "type": "main",
             "index": 0
           }
@@ -492,6 +597,39 @@
           }
         ]
       ]
+    },
+    "Get Waiting Tasks": {
+      "main": [
+        [
+          {
+            "node": "Get Waiting Comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Waiting Comments": {
+      "main": [
+        [
+          {
+            "node": "Find New Answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find New Answers": {
+      "main": [
+        [
+          {
+            "node": "Resume Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -500,7 +638,7 @@
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "cacc34c2-93f3-47eb-9b95-eeafe1bf3c5f",
+  "versionId": "ec0c4d57-49fd-4209-8112-4c0161e2e9a4",
   "meta": {
     "instanceId": "23909b49d5b7cdae956ff1ff72d65d60b6a715e5131d390b22982242b4c9259e"
   },

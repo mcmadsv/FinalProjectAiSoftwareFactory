@@ -15,7 +15,7 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.3,
       "position": [
-        0,
+        -432,
         0
       ],
       "id": "05656ef8-1adf-4a02-8410-fe916f12da17",
@@ -70,7 +70,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        416,
+        688,
         0
       ],
       "id": "3d8d3803-4da7-40d5-842c-75d6ad18f1ac",
@@ -84,29 +84,102 @@
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "={{ $json.comments_url }}",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "githubApi",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ {\n  body: \"[Factory] Task approved and ready for implementation. Create a separate branch, implement the approved specification, test the changes and create a pull request linked to issue #\" + $json.number + \".\"\n} }}",
+        "url": "http://host.docker.internal:5055/health",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        624,
+        -208,
+        0
+      ],
+      "id": "c4e23557-183a-499d-9a9d-128e93f68612",
+      "name": "Check Runner",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "aiorvnTBNOimTQFj",
+          "name": "Factory Runner"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "905304e7-a5b7-4345-ab86-a7a9a3635c1e",
+              "leftValue": "={{ $json.busy }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c411d33b-61fa-4ffc-8acb-935b58335c1f",
+      "name": "Filter Runner Available"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:5055/start",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  issueNumber: $json.number\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        960,
         0
       ],
       "id": "8d128802-edc3-4f32-b309-4ac0e306aa65",
-      "name": "Post Building Instructions",
+      "name": "Start Runner",
       "credentials": {
         "githubApi": {
           "id": "ug1SkCXSpOF3lliw",
           "name": "GitHub account"
+        },
+        "httpHeaderAuth": {
+          "id": "aiorvnTBNOimTQFj",
+          "name": "Factory Runner"
         }
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all()\n  .filter(item => item.json.user.login === \"mcmadsv\" && !item.json.pull_request)\n  .sort((a, b) => a.json.number - b.json.number)\n  .slice(0, 1);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "93f58f51-4245-442f-b496-8345a0ccc892",
+      "name": "Select One Task"
     }
   ],
   "pinData": {},
@@ -115,7 +188,7 @@
       "main": [
         [
           {
-            "node": "Get approved tasks",
+            "node": "Check Runner",
             "type": "main",
             "index": 0
           }
@@ -126,7 +199,7 @@
       "main": [
         [
           {
-            "node": "Set Building",
+            "node": "Select One Task",
             "type": "main",
             "index": 0
           }
@@ -137,7 +210,40 @@
       "main": [
         [
           {
-            "node": "Post Building Instructions",
+            "node": "Start Runner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Runner": {
+      "main": [
+        [
+          {
+            "node": "Filter Runner Available",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Runner Available": {
+      "main": [
+        [
+          {
+            "node": "Get approved tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select One Task": {
+      "main": [
+        [
+          {
+            "node": "Set Building",
             "type": "main",
             "index": 0
           }
@@ -151,7 +257,7 @@
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "b86558b0-f6e5-401b-a34c-d582108b01c8",
+  "versionId": "81335aa8-fb8a-4557-94da-766f0e8a9e68",
   "meta": {
     "instanceId": "23909b49d5b7cdae956ff1ff72d65d60b6a715e5131d390b22982242b4c9259e"
   },
