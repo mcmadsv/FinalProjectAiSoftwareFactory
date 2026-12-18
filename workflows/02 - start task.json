@@ -1,0 +1,160 @@
+{
+  "name": "02 - start task",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "05656ef8-1adf-4a02-8410-fe916f12da17",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/mcmadsv/FinalProjectAiSoftwareFactory/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "labels",
+              "value": "Approved"
+            },
+            {
+              "name": "state",
+              "value": "open"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "d54dc657-28cb-40bd-9183-dc74337826fd",
+      "name": "Get approved tasks",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"labels\": [\"Building\"]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "3d8d3803-4da7-40d5-842c-75d6ad18f1ac",
+      "name": "Set Building",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.comments_url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  body: \"[Factory] Task approved and ready for implementation. Create a separate branch, implement the approved specification, test the changes and create a pull request linked to issue #\" + $json.number + \".\"\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "8d128802-edc3-4f32-b309-4ac0e306aa65",
+      "name": "Post Building Instructions",
+      "credentials": {
+        "githubApi": {
+          "id": "ug1SkCXSpOF3lliw",
+          "name": "GitHub account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get approved tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get approved tasks": {
+      "main": [
+        [
+          {
+            "node": "Set Building",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Building": {
+      "main": [
+        [
+          {
+            "node": "Post Building Instructions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "b86558b0-f6e5-401b-a34c-d582108b01c8",
+  "meta": {
+    "instanceId": "23909b49d5b7cdae956ff1ff72d65d60b6a715e5131d390b22982242b4c9259e"
+  },
+  "id": "OwKKpDMkKD8Rcj6-z_okd",
+  "tags": []
+}
