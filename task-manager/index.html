@@ -15,9 +15,20 @@
       <a href="#done">Completed</a>
     </nav>
 
+    <section>
+      <h2>New task</h2>
+      <form>
+        <label for="title">Task title</label>
+        <input id="title" name="title" maxlength="100" required pattern=".*\S.*">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="3"></textarea>
+        <button type="submit">Add task</button>
+      </form>
+    </section>
+
     <section id="todo">
       <h2>To do</h2>
-      <ul>
+      <ul aria-live="polite">
         <li>Prepare team meeting agenda <span>Today</span></li>
         <li>Review project timeline <span>Tomorrow</span></li>
         <li>Update onboarding guide <span>Friday</span></li>
@@ -40,5 +51,27 @@
       </ul>
     </section>
   </main>
+  <script>
+    const form = document.querySelector('form');
+    const titleInput = document.querySelector('#title');
+    const descriptionInput = document.querySelector('#description');
+    const tasks = document.querySelector('#todo ul');
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const task = document.createElement('li');
+      task.className = 'task';
+      task.textContent = titleInput.value.trim();
+      const description = descriptionInput.value.trim();
+      if (description) {
+        const details = document.createElement('span');
+        details.textContent = description;
+        task.append(details);
+      }
+      tasks.prepend(task);
+      form.reset();
+      titleInput.focus();
+    });
+  </script>
 </body>
 </html>

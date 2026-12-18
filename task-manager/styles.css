@@ -1,3 +1,40 @@
+form {
+  display: grid;
+  gap: 0.5rem;
+  padding-bottom: 1rem;
+}
+
+input, textarea, button {
+  font: inherit;
+  color: inherit;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #acb6cb;
+  border-radius: 0.5rem;
+  min-width: 0;
+}
+
+textarea {
+  resize: vertical;
+}
+
+button {
+  justify-self: start;
+  background: #354fb5;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.task {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.task span {
+  display: block;
+  white-space: pre-wrap;
+}
+
 * {
   box-sizing: border-box;
 }
